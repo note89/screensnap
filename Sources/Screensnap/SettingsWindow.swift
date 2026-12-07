@@ -1,4 +1,5 @@
 import AppKit
+import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -514,6 +515,7 @@ private struct FacecamPane: View {
 private struct RecordingsPane: View {
     @Bindable var settings: Settings
     let coordinator: Coordinator
+    @State private var playingGIF: URL?
 
     init(coordinator: Coordinator) {
         self.coordinator = coordinator
@@ -562,12 +564,20 @@ private struct RecordingsPane: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(library.recordings) { recording in
-                        RecordingRow(recording: recording, coordinator: coordinator)
+                        RecordingRow(recording: recording, coordinator: coordinator) { play(recording) }
                         Divider()
                     }
                 }
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .quaternarySystemFill)))
             }
+        }
+        .quickLookPreview($playingGIF)
+    }
+
+    private func play(_ recording: Recording) {
+        switch recording.container {
+        case .gif: playingGIF = recording.url
+        case .mp4: NSWorkspace.shared.open(recording.url)
         }
     }
 
@@ -615,6 +625,7 @@ private struct FilenameField: View {
 private struct RecordingRow: View {
     let recording: Recording
     let coordinator: Coordinator
+    let play: () -> Void
 
     /// A draft name exists only while renaming, so there is no stale draft to commit.
     private enum NameEdit: Equatable {
@@ -688,7 +699,7 @@ private struct RecordingRow: View {
             }
             Spacer()
             HStack(spacing: 7) {
-                iconButton("play.fill", help: "Play") { library.play(recording) }
+                iconButton("play.fill", help: "Play", action: play)
                 iconButton("doc.on.doc", help: "Copy — ⌘V pastes it") { Clipboard.copy(recording) }
                 iconButton("magnifyingglass", help: "Show in Finder") { library.reveal(recording) }
                 Button {
@@ -730,7 +741,7 @@ private struct RecordingRow: View {
         .frame(width: 88, height: 56)
         .contentShape(Rectangle())
         .onHover { thumbnailHovered = $0 }
-        .onTapGesture { library.play(recording) }
+        .onTapGesture(perform: play)
         .help("Play")
     }
 

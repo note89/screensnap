@@ -134,12 +134,6 @@ final class RecordingsStore {
         return nil
     }
 
-    /// Plays it in the user's default app for the type — QuickTime Player for MP4 unless
-    /// they changed it.
-    func play(_ recording: Recording) {
-        NSWorkspace.shared.open(recording.url)
-    }
-
     func reveal(_ recording: Recording) {
         NSWorkspace.shared.activateFileViewerSelecting([recording.url])
     }
